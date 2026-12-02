@@ -72,8 +72,15 @@ RSpec.describe ConfigCat::ConfigCatClient do
     ["configcat-proxy/sdk id #1", true, true],
     ["configcat-proxy/sdk-id-\u00E9", true, true],
     ["configcat-proxy/sdk-id\n", true, false],
+    ["x\nconfigcat-proxy/sdk-id", true, false],
+    ["configcat-sdk-1/sdk-key-90123456789012/1234567890123456789012\n", false, false],
+    ["x\nconfigcat-sdk-1/sdk-key-90123456789012/1234567890123456789012", false, false],
+    ["configcat-sdk-1/sdk-key-90123456789012/123456789012345678901=", false, false],
+    [:"sdk-key-90123456789012/1234567890123456789012", false, false],
+    [:"configcat-proxy/sdk-id", true, false],
+    [1234567890123456789012, false, false],
   ].each do |sdk_key, custom_base_url, is_valid|
-    it "test_sdk_key_format_validation (#{sdk_key}, #{custom_base_url}, #{is_valid})" do
+    it "test_sdk_key_format_validation (#{sdk_key.inspect}, #{custom_base_url}, #{is_valid})" do
       if custom_base_url
         base_url = 'https://my-configcat-proxy'
       else
@@ -81,7 +88,9 @@ RSpec.describe ConfigCat::ConfigCatClient do
       end
 
       begin
-        ConfigCatClient.get(sdk_key, ConfigCatOptions.new(base_url: base_url))
+        client = ConfigCatClient.get(sdk_key, ConfigCatOptions.new(base_url: base_url,
+                                                                   polling_mode: PollingMode.manual_poll))
+        client.close
         expect(is_valid).to eq(true)
       rescue ConfigCatClientException => e
         expect(is_valid).to eq(false)
@@ -100,6 +109,11 @@ RSpec.describe ConfigCat::ConfigCatClient do
     ["https://", false],
     ["https://my-configcat-proxy ", false],
     ["", false],
+    ["https://my-configcat-proxy?token=abc", false],
+    ["https://my-configcat-proxy/prefix#fragment", false],
+    ["https://my-configcat-proxy?x=%+", false],
+    [URI("https://my-configcat-proxy"), false],
+    [:"https://my-configcat-proxy", false],
   ].each do |base_url, is_valid|
     it "test_base_url_validation (#{base_url.inspect}, #{is_valid})" do
       ConfigCatClient.close_all
@@ -116,6 +130,25 @@ RSpec.describe ConfigCat::ConfigCatClient do
 
       ConfigCatClient.close_all
     end
+  end
+
+  it "test_proxy_sdk_key_with_invalid_base_url" do
+    ConfigCatClient.close_all
+    options = ConfigCatOptions.new(base_url: "my-configcat-proxy", polling_mode: PollingMode.manual_poll)
+
+    expect { ConfigCatClient.get("configcat-proxy/sdk-id", options) }.to raise_error(ConfigCatClientException) { |e|
+      expect(e.message).to include("Base URL is invalid")
+    }
+  end
+
+  it "test_local_only_mode_skips_sdk_key_and_base_url_validation" do
+    ConfigCatClient.close_all
+    flag_overrides = LocalDictionaryFlagOverrides.new({ "flag" => true }, OverrideBehaviour::LOCAL_ONLY)
+    options = ConfigCatOptions.new(base_url: "my-configcat-proxy", flag_overrides: flag_overrides)
+
+    client = ConfigCatClient.get("local-only", options)
+    expect(client.get_value("flag", false)).to eq true
+    client.close
   end
 
   it "test_bool" do
