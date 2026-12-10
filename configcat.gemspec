@@ -27,6 +27,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "concurrent-ruby", "~> 1.1"
   spec.add_dependency "semantic", "~> 1.6"
   spec.add_development_dependency "rspec", "~> 3.13.0"
+  spec.add_development_dependency "rspec-retry", "~> 0.6.2"
   spec.add_development_dependency "rake", "~> 13.4.0"
   spec.add_development_dependency "simplecov", "~> 0.22.0"
   spec.add_development_dependency "simplecov-cobertura", "~> 3.1.0"
