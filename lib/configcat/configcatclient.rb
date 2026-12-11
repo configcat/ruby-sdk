@@ -8,6 +8,7 @@ require 'configcat/configcatlogger'
 require 'configcat/overridedatasource'
 require 'configcat/configservice'
 require 'configcat/evaluationdetails'
+require 'uri'
 
 
 module ConfigCat
@@ -67,13 +68,21 @@ module ConfigCat
         @_override_data_source = nil
       end
 
-      # In case of local only flag overrides mode, we accept any SDK Key format.
+      # Local-only flag overrides mode makes no request, so the SDK Key format and the base URL are not checked.
       if @_override_data_source.nil? || @_override_data_source.get_behaviour() != OverrideBehaviour::LOCAL_ONLY
-        is_valid_sdk_key = /^.{22}\/.{22}$/.match?(sdk_key) ||
-          /^configcat-sdk-1\/.{22}\/.{22}$/.match?(sdk_key) ||
-          (options.base_url && /^configcat-proxy\/.+$/.match?(sdk_key))
+        is_valid_sdk_key = sdk_key.is_a?(String) && (
+          /\A[0-9a-zA-Z_-]{22}\/[0-9a-zA-Z_-]{22}\z/.match?(sdk_key) ||
+          /\Aconfigcat-sdk-1\/[0-9a-zA-Z_-]{22}\/[0-9a-zA-Z_-]{22}\z/.match?(sdk_key) ||
+          (options.base_url && /\Aconfigcat-proxy\/.+\z/.match?(sdk_key))
+        )
         unless is_valid_sdk_key
           raise ConfigCatClientException, "SDK Key `#{sdk_key}` is invalid."
+        end
+
+        unless options.base_url.nil? || _valid_base_url?(options.base_url)
+          # The base URL is left out of the message: it can contain credentials.
+          raise ConfigCatClientException, "Base URL is invalid. It must be an absolute HTTP or HTTPS URL " \
+                                          "with a host, and without a query or fragment."
         end
       end
 
@@ -303,6 +312,15 @@ module ConfigCat
     end
 
     private
+
+    def _valid_base_url?(base_url)
+      return false unless base_url.is_a?(String)
+
+      uri = URI.parse(base_url)
+      uri.is_a?(URI::HTTP) && !uri.host.to_s.empty? && uri.query.nil? && uri.fragment.nil?
+    rescue URI::Error
+      false
+    end
 
     def _close_resources
       @_config_service.close if @_config_service

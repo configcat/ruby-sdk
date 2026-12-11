@@ -191,7 +191,7 @@ module ConfigCat
       response_cf_ray_id = nil
       begin
         @log.debug("Fetching configuration from ConfigCat")
-        uri = URI.parse((((@_base_url + ("/")) + BASE_PATH) + @_sdk_key) + BASE_EXTENSION)
+        uri = URI.parse((((@_base_url + ("/")) + BASE_PATH) + _sdk_key_path) + BASE_EXTENSION)
         headers = @_headers
         headers["If-None-Match"] = etag.empty? ? nil : etag
         _create_http()
@@ -248,6 +248,13 @@ module ConfigCat
         @log.error(1103, error)
         return FetchResponse.failure(error, true, response_cf_ray_id)
       end
+    end
+
+    # The SDK Key as a URL path: each segment is percent-encoded and the slashes between segments are kept.
+    def _sdk_key_path
+      @_sdk_key.split("/", -1).map { |segment|
+        segment.b.gsub(/[^A-Za-z0-9\-._~]/n) { |byte| "%%%02X" % byte.ord }
+      }.join("/")
     end
 
     def _create_http

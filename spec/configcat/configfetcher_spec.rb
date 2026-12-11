@@ -298,6 +298,32 @@ RSpec.describe ConfigCat::ConfigFetcher do
     expect(WebMock).to have_requested(:get, uri_template).once
   end
 
+  [
+    ["sdk-key-90123456789012/1234567890123456789012", "sdk-key-90123456789012/1234567890123456789012"],
+    ["configcat-sdk-1/sdk-key-90123456789012/1234567890123456789012",
+     "configcat-sdk-1/sdk-key-90123456789012/1234567890123456789012"],
+    ["configcat-proxy/my-sdk_id.1~", "configcat-proxy/my-sdk_id.1~"],
+    ["configcat-proxy/sdk id #1?%", "configcat-proxy/sdk%20id%20%231%3F%25"],
+    ["configcat-proxy/sdk-id-\u00E9", "configcat-proxy/sdk-id-%C3%A9"],
+    ["configcat-proxy/team@prod+1:x", "configcat-proxy/team%40prod%2B1%3Ax"],
+    ["configcat-proxy/a/b", "configcat-proxy/a/b"],
+  ].each do |sdk_key, expected_path|
+    it "test_sdk_key_is_percent_encoded_in_request_url (#{sdk_key})" do
+      WebMock.stub_request(:get, Regexp.new("https://my-configcat-proxy/.*"))
+        .to_return(status: 200, body: %({"test": "json"}), headers: {})
+      # The path is checked as the fetcher passes it to Net::HTTP, because WebMock normalises the request URI.
+      expect(Net::HTTP::Get).to receive(:new)
+        .with("/configuration-files/#{expected_path}/config_v6.json", anything)
+        .and_call_original
+
+      log = ConfigCatLogger.new(Hooks.new)
+      fetcher = ConfigCat::ConfigFetcher.new(sdk_key, log, "m", base_url: "https://my-configcat-proxy")
+      fetch_response = fetcher.get_configuration()
+
+      expect(fetch_response.is_fetched()).to be true
+    end
+  end
+
   it "test_server_side_etag" do
     log = ConfigCatLogger.new(Hooks.new)
     fetcher = ConfigCat::ConfigFetcher.new("PKDVCLf-Hq-h-kCzMp-L7Q/HhOWfwVtZ0mb30i9wi17GQ",
