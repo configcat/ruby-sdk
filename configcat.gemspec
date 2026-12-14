@@ -34,7 +34,7 @@ Gem::Specification.new do |spec|
   if Gem::Version.new(RUBY_VERSION) < Gem::Version.new('2.6')
     spec.add_development_dependency "webmock", "= 3.25.0"
   else
-    spec.add_development_dependency "webmock", "~> 3.26"
+    spec.add_development_dependency "webmock", "~> 3.27"
   end
   spec.add_development_dependency "rubocop", "~> 1.28.2"
 end
