@@ -102,6 +102,7 @@ RSpec.describe ConfigCat::ConfigCatClient do
     ["https://my-configcat-proxy", true],
     ["https://my-configcat-proxy/", true],
     ["http://localhost:8050/prefix", true],
+    ["custom://my-configcat-proxy", true],
     ["https://user:pass@my-configcat-proxy:8050", true],
     ["my-configcat-proxy", false],
     ["user:pass@my-configcat-proxy:8050", false],
