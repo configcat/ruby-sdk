@@ -3,6 +3,7 @@ require 'configcat/version'
 require 'configcat/datagovernance'
 require 'configcat/config'
 require 'configcat/configentry'
+require 'erb'
 require 'net/http'
 require 'uri'
 require 'json'
@@ -191,7 +192,7 @@ module ConfigCat
       response_cf_ray_id = nil
       begin
         @log.debug("Fetching configuration from ConfigCat")
-        uri = URI.parse((((@_base_url + ("/")) + BASE_PATH) + @_sdk_key) + BASE_EXTENSION)
+        uri = URI.parse((((@_base_url + ("/")) + BASE_PATH) + _sdk_key_path) + BASE_EXTENSION)
         headers = @_headers
         headers["If-None-Match"] = etag.empty? ? nil : etag
         _create_http()
@@ -248,6 +249,15 @@ module ConfigCat
         @log.error(1103, error)
         return FetchResponse.failure(error, true, response_cf_ray_id)
       end
+    end
+
+    # Returns the SDK Key as it appears in the path of the request URL. The SDK identifier of a "configcat-proxy/" key
+    # is percent-encoded, slashes included, because it can contain any character. Any other key is used as given.
+    def _sdk_key_path
+      prefix = "configcat-proxy/"
+      return @_sdk_key unless @_sdk_key.start_with?(prefix)
+
+      prefix + ERB::Util.url_encode(@_sdk_key.delete_prefix(prefix))
     end
 
     def _create_http
