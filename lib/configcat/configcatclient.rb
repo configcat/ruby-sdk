@@ -76,7 +76,7 @@ module ConfigCat
           (options.base_url && /\Aconfigcat-proxy\/.+\z/.match?(sdk_key))
         )
         unless is_valid_sdk_key
-          raise ConfigCatClientException, "SDK Key `#{sdk_key}` is invalid."
+          raise ConfigCatClientException, "SDK Key `#{ConfigCatLogger.mask_sdk_key(sdk_key.to_s)}` is invalid."
         end
 
         unless options.base_url.nil? || _valid_base_url?(options.base_url)

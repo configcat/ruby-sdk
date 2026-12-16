@@ -132,6 +132,21 @@ RSpec.describe ConfigCat::ConfigCatClient do
     end
   end
 
+  [
+    "configcat-sdk-1/sdk-key-90123456789012/123456789012345678901",
+    "sdk-key-90123456789012/1234567890123456789012\n",
+    :"sdk-key-90123456789012/1234567890123456789012",
+  ].each do |sdk_key|
+    it "test_invalid_sdk_key_is_masked_in_exception (#{sdk_key.inspect})" do
+      expect {
+        ConfigCatClient.get(sdk_key)
+      }.to raise_error(ConfigCatClientException) { |e|
+        expect(e.message).not_to include(sdk_key.to_s)
+        expect(e.message).to include(ConfigCatLogger.mask_sdk_key(sdk_key.to_s))
+      }
+    end
+  end
+
   it "test_proxy_sdk_key_with_invalid_base_url" do
     ConfigCatClient.close_all
     options = ConfigCatOptions.new(base_url: "my-configcat-proxy", polling_mode: PollingMode.manual_poll)

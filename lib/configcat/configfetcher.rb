@@ -3,6 +3,7 @@ require 'configcat/version'
 require 'configcat/datagovernance'
 require 'configcat/config'
 require 'configcat/configentry'
+require 'erb'
 require 'net/http'
 require 'uri'
 require 'json'
@@ -250,11 +251,13 @@ module ConfigCat
       end
     end
 
-    # The SDK Key as a URL path: each segment is percent-encoded and the slashes between segments are kept.
+    # Returns the SDK Key as it appears in the path of the request URL. The SDK identifier of a "configcat-proxy/" key
+    # is percent-encoded, slashes included, because it can contain any character. Any other key is used as given.
     def _sdk_key_path
-      @_sdk_key.split("/", -1).map { |segment|
-        segment.b.gsub(/[^A-Za-z0-9\-._~]/n) { |byte| "%%%02X" % byte.ord }
-      }.join("/")
+      prefix = "configcat-proxy/"
+      return @_sdk_key unless @_sdk_key.start_with?(prefix)
+
+      prefix + ERB::Util.url_encode(@_sdk_key.delete_prefix(prefix))
     end
 
     def _create_http
